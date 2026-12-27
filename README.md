@@ -10,7 +10,9 @@ Live: https://krikbuzz-live-lg7s.onrender.com
 - WebSocket live feed with replay after reconnect
 - Scoreboard, next-over predictions, leaderboard
 - Fan chat with rate limit and moderation
-- AI commentary and "Ask the match"
+- AI commentary
+- "Ask the match": questions about the current innings (score, batters, bowlers, dismissals, extras, target), with voice input in supported browsers
+- Rotating team pairs and a result scorecard
 - Mobile web page with a small batting and bowling game
 
 ## Run locally
@@ -32,8 +34,9 @@ Load test with 50 clients on the live link: 0 errors in three runs. Worst delive
 
 ## Known limitations
 - Not every ball gets an AI line; the rest keep a template line.
-- "Ask the match" supports only score, top scorer, top bowler, fours and sixes.
-- Batters and bowlers are picked at random, so a dismissed batter can bat again.
+- "Ask the match" uses current-innings data only and refuses predictions. Numbers not found in that data are rejected, but the model could still attach a correct number to the wrong player.
+- If the model is unavailable, "Ask the match" replies with the score only.
+- Match outcomes and dismissals are randomly simulated.
 - Only a health unit test so far; no contract tests.
 - One server instance only.
 

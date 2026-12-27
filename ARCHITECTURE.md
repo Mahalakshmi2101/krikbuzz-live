@@ -18,7 +18,7 @@ Passwords are hashed with BCrypt. A 24-hour JWT carries user id and role. No tok
 Only the next over is open. Saving is synchronized with the simulator, and a unique constraint allows one prediction per fan per over. 10 points for the right bucket, 3 for a neighbouring one.
 
 ## AI guardrails
-For questions, the model only picks a category and Java calculates the answer. Commentary is rewritten in batches on a separate thread, and lines containing digits are rejected. Chat moderation uses a word list and the model.
+For questions, Java computes facts about the current innings from stored balls, and the model answers using only those facts. An answer containing a number that is not in the facts is rejected, as are predictions. This check cannot catch a correct number attached to the wrong player. Commentary is rewritten in batches on a separate thread, and lines containing digits are rejected. Chat moderation uses a word list and the model.
 
 ## Scaling to 100,000 fans (not built)
 Sending from one server would break first. Next steps: several instances with Redis pub/sub, one simulator, serialise each message once, and cache recent balls and scores.
