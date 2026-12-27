@@ -37,7 +37,7 @@ Load test with 50 clients on the live link: 0 errors in three runs. Worst delive
 - "Ask the match" uses current-innings data only and refuses predictions. Numbers not found in that data are rejected, but the model could still attach a correct number to the wrong player.
 - If the model is unavailable, "Ask the match" replies with the score only.
 - Match outcomes and dismissals are randomly simulated.
-- Only a health unit test so far; no contract tests.
+- Unit tests cover health, prediction scoring, the wide-ball rule and JWT; no contract tests.
 - One server instance only.
 
 ## AI use
