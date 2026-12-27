@@ -260,22 +260,6 @@ function frame(){
   }
   requestAnimationFrame(frame);
 }
-let seenOver, readyAt=Date.now()+8000;
-const liveDraw=draw;
-draw=function(){
-  liveDraw();
-  const b=balls[balls.length-1]; if(!b)return;
-  const key=b.innings+'-'+b.over, changed=seenOver&&key!==seenOver;
-  seenOver=key;
-  if(!changed||Date.now()<readyAt||$('brk'))return;
-  const ad=el('div'); ad.id='brk';
-  ad.style.cssText='margin-top:12px;padding:10px;border-radius:10px;background:#ffc83d;color:#06143a;font-weight:600;text-align:center';
-  $('net').after(ad);
-  let left=10;
-  const tick=()=>{ad.textContent='Strategic break '+left+'s. The match is still live.';
-    if(left--<=0){clearInterval(timer);ad.remove()}};
-  const timer=setInterval(tick,1000); tick();
-};
 frame();
 if(location.protocol==='file:')$('net').textContent='Open this through localhost:8080, not as a file.';
 else start();
