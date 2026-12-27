@@ -1,1 +1,41 @@
-# krikbuzz-live
+# Krikbuzz Live
+
+Real-time cricket match centre built with Spring Boot.
+
+Live: https://krikbuzz-live-lg7s.onrender.com
+
+## Features
+- Sign up and log in with JWT; fan and admin roles
+- Simulated demo match, one ball every 2.5 seconds
+- WebSocket live feed with replay after reconnect
+- Scoreboard, next-over predictions, leaderboard
+- Fan chat with rate limit and moderation
+- AI commentary and "Ask the match"
+- Mobile web page with a small batting and bowling game
+
+## Run locally
+Needs Java 17. In PowerShell:
+
+    $env:GROQ_API_KEY = "your_key"
+    .\mvnw spring-boot:run
+
+Open http://localhost:8080. Without a key, the AI features use fallbacks.
+
+## Environment variables
+DB_URL, DB_USER, DB_PASS, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, GROQ_API_KEY, LLM_MODEL
+
+## Tests
+    .\mvnw test
+    node loadtest.mjs krikbuzz-live-lg7s.onrender.com
+
+Load test with 50 clients on the live link: 0 errors in three runs. Worst delivery spread was 2983 ms, 1402 ms and 520 ms. The first run followed a push; the cause of the slower runs is not confirmed.
+
+## Known limitations
+- Not every ball gets an AI line; the rest keep a template line.
+- "Ask the match" supports only score, top scorer, top bowler, fours and sixes.
+- Batters and bowlers are picked at random, so a dismissed batter can bat again.
+- Only a health unit test so far; no contract tests.
+- One server instance only.
+
+## AI use
+AI wrote most of the code. I set it up, ran it, deployed it and debugged it.
