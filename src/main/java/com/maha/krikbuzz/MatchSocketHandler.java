@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
-import tools.jackson.databind.ObjectMapper; // Boot 4 uses Jackson 3
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class MatchSocketHandler extends TextWebSocketHandler {
@@ -41,8 +41,8 @@ public class MatchSocketHandler extends TextWebSocketHandler {
     if (matchId == null) { session.close(CloseStatus.BAD_DATA); return; }
 
     Client c = new Client(session, matchId, since);
-    clients.put(session.getId(), c);   // register first, so no live ball is missed
-    pool.submit(() -> catchUp(c));     // then replay
+    clients.put(session.getId(), c);
+    pool.submit(() -> catchUp(c));
   }
 
   @Override
@@ -56,11 +56,28 @@ public class MatchSocketHandler extends TextWebSocketHandler {
       if (c.matchId.equals(b.matchId)) pool.submit(() -> push(c, b));
   }
 
+  public boolean hasFans(String matchId) {
+    return clients.values().stream().anyMatch(c -> c.matchId.equals(matchId));
+  }
+
+  public void broadcast(String matchId, Map<String, Object> msg) {
+    String json = mapper.writeValueAsString(msg);
+    for (Client c : clients.values()) {
+      if (!c.matchId.equals(matchId)) continue;
+      pool.submit(() -> {
+        synchronized (c) {
+          try { c.session.sendMessage(new TextMessage(json)); }
+          catch (IOException | IllegalStateException e) { clients.remove(c.session.getId()); }
+        }
+      });
+    }
+  }
+
   private void push(Client c, Ball b) {
     synchronized (c) {
-      if (b.seq <= c.lastSent) return;            // already sent
-      if (b.seq == c.lastSent + 1) send(c, b);    // normal case
-      else catchUp(c);                            // gap: fill it in order
+      if (b.seq <= c.lastSent) return;
+      if (b.seq == c.lastSent + 1) send(c, b);
+      else catchUp(c);
     }
   }
 
@@ -84,6 +101,7 @@ public class MatchSocketHandler extends TextWebSocketHandler {
     msg.put("wicket", b.wicket);
     msg.put("batter", b.batter);
     msg.put("bowler", b.bowler);
+    msg.put("commentary", b.commentary);
     try {
       c.session.sendMessage(new TextMessage(mapper.writeValueAsString(msg)));
       c.lastSent = b.seq;

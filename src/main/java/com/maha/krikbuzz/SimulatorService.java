@@ -1,6 +1,7 @@
 package com.maha.krikbuzz;
 
 import java.util.Random;
+import java.util.function.Supplier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,7 @@ public class SimulatorService {
     this.repo = repo; this.events = events;
   }
 
-  @Scheduled(fixedDelay = 3000)
+  @Scheduled(fixedRate = 2500)
   public void tickDemo() { nextBall("demo"); }
 
   public synchronized Ball nextBall(String matchId) {
@@ -50,8 +51,13 @@ public class SimulatorService {
     else if (r < 84) b.runs = 4;
     else if (r < 90) b.runs = 6;
 
+    b.commentary = CommentaryService.template(b);
     repo.save(b);
     events.publishEvent(b);
     return b;
+  }
+
+  public synchronized <T> T whileNoBall(Supplier<T> work) {
+    return work.get();
   }
 }
