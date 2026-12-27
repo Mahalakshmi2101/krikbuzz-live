@@ -292,7 +292,7 @@ draw=function(){
   $('squad').previousElementSibling.textContent=TEAMS[team]+' at the crease';
   $('squad').replaceChildren(...slots.filter(Boolean).map(n=>card(n,nums[n]??'\u2605',
     inns.filter(x=>x.batter===n).reduce((t,x)=>t+x.runs,0)+' runs')));
-  if(lastInn&&b.innings>lastInn&&b.innings%2===1)showResult(b.innings-2);
+  if(performance.now()>15000&&lastInn&&b.innings>lastInn&&b.innings%2===1)showResult(b.innings-2);
   lastInn=b.innings;
 };
 async function showResult(first){
