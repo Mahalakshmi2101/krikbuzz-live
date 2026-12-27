@@ -16,6 +16,7 @@ Live: https://krikbuzz-live-lg7s.onrender.com
 - "Ask the match": questions about the current innings (score, batters, bowlers, dismissals, extras, target), with voice input in supported browsers
 - Rotating team pairs and a result scorecard
 - Mobile web page with a small batting and bowling game
+- Offline support: previously loaded pages open without a connection
 
 ## Run locally
 Needs Java 17. In PowerShell:
@@ -32,7 +33,7 @@ DB_URL, DB_USER, DB_PASS, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, GROQ_API_KEY,
     .\mvnw test
     node loadtest.mjs krikbuzz-live-lg7s.onrender.com
 
-Load test with 50 clients on the live link: 0 errors in three runs. Worst delivery spread was 2983 ms, 1402 ms and 520 ms. The first run followed a push; the cause of the slower runs is not confirmed.
+Load test with 50 clients on the live link: the latest run had 0 errors. Three runs on an earlier build also had 0 errors, with worst delivery spreads of 2983 ms, 1402 ms and 520 ms; the cause of the slower runs is not confirmed.
 
 ## Known limitations
 - Not every ball gets an AI line; the rest keep a template line.
