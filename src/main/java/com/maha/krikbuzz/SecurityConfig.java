@@ -18,7 +18,7 @@ public class SecurityConfig {
     http.csrf(c -> c.disable())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(a -> a
-            .requestMatchers("/api/health", "/api/auth/**", "/ws/**", "/error").permitAll()
+                      .requestMatchers("/", "/index.html", "/players/**", "/api/health", "/api/auth/**", "/ws/**", "/error").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/matches/*/simulate").hasRole("ADMIN")
             .requestMatchers(HttpMethod.GET, "/api/matches/**").permitAll()
             .anyRequest().authenticated())

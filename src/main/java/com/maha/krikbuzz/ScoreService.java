@@ -18,7 +18,7 @@ public class ScoreService {
       if (b.legal) legal++;
     }
     double rr = legal == 0 ? 0.0 : Math.round(runs * 600.0 / legal) / 100.0;
-    return Map.of("matchId", matchId, "innings", innings, "runs", runs, "wickets", wickets,
+    return Map.of("matchId", matchId,  "lastSeq", repo.findTopByMatchIdOrderBySeqDesc(matchId).map(b -> b.seq).orElse(0),"innings", innings, "runs", runs, "wickets", wickets,
         "overs", (legal / 6) + "." + (legal % 6), "runRate", rr);
   }
 }
