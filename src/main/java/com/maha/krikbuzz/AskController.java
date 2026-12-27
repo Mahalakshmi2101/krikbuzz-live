@@ -1,8 +1,7 @@
 package com.maha.krikbuzz;
 
 import java.util.*;
-import java.util.function.*;
-import java.util.stream.Collectors;
+import java.util.regex.Pattern;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -10,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 public class AskController {
   record Req(String question) {}
   private static final String REFUSE = "I can't answer that from the match data.";
+  private static final Pattern NUMBER = Pattern.compile("\\d+(\\.\\d+)?");
 
   private final BallRepository repo;
   private final ScoreService score;
@@ -22,48 +22,65 @@ public class AskController {
   @PostMapping("/ask")
   public Map<String, String> ask(@PathVariable String id, @RequestBody Req r) {
     String q = r.question() == null ? "" : r.question().trim();
-    if (q.isEmpty() || q.length() > 200) return Map.of("answer", REFUSE);
-    return Map.of("answer", answer(id, classify(q)));
-  }
+    var last = repo.findTopByMatchIdOrderBySeqDesc(id);
+    if (q.isEmpty() || q.length() > 200 || last.isEmpty()
+        || q.toLowerCase().matches(".*\\b(will|predict)\\b.*"))
+      return Map.of("answer", REFUSE);
 
-  private String classify(String q) {
+    String facts = facts(id, last.get().innings);
     try {
-      return llm.ask("Classify a question about the CURRENT innings. Reply with exactly one of: "
-          + "TOP_SCORER, TOP_BOWLER, SCORE, FOURS, SIXES, UNKNOWN. "
-          + "UNKNOWN covers predictions, other matches, earlier innings, single players and anything else.", q)
-          .trim().toUpperCase();
+      String a = llm.ask("Answer the cricket question using ONLY the FACTS. Use one or two short "
+          + "sentences and write numbers as digits, copied from the FACTS. Do no new arithmetic. "
+          + "If the FACTS do not contain the answer, reply UNKNOWN.\nFACTS:\n" + facts, q).trim();
+      if (a.isEmpty() || a.length() > 300 || a.toUpperCase().contains("UNKNOWN") || !grounded(a, facts))
+        return Map.of("answer", REFUSE);
+      return Map.of("answer", a);
     } catch (Exception e) {
-      String s = q.toLowerCase();   // fallback when the LLM is down
-      if (s.contains("top scorer")) return "TOP_SCORER";
-      if (s.equals("what is the score?")) return "SCORE";
-      return "UNKNOWN";
+      return Map.of("answer", "AI is busy. " + facts.lines().findFirst().orElse(""));
     }
   }
 
-  private String answer(String id, String intent) {
-    var last = repo.findTopByMatchIdOrderBySeqDesc(id);
-    if (last.isEmpty()) return REFUSE;
-    var balls = repo.findByMatchIdAndInningsOrderBySeqAsc(id, last.get().innings);
-    var s = score.score(id);
-    return switch (intent) {
-      case "TOP_SCORER" -> top(balls, b -> true, b -> b.batter, b -> b.runs, "runs");
-      case "TOP_BOWLER" -> top(balls, b -> b.wicket, b -> b.bowler, b -> 1, "wicket(s)");
-      case "SCORE" -> s.get("runs") + "/" + s.get("wickets") + " after " + s.get("overs")
-          + " overs, run rate " + s.get("runRate") + ".";
-      case "FOURS" -> balls.stream().filter(b -> b.runs == 4).count() + " fours this innings.";
-      case "SIXES" -> balls.stream().filter(b -> b.runs == 6).count() + " sixes this innings.";
-      default -> REFUSE;
-    };
+  private boolean grounded(String answer, String facts) {
+    Set<String> known = new HashSet<>();
+    var f = NUMBER.matcher(facts);
+    while (f.find()) known.add(f.group());
+    var a = NUMBER.matcher(answer);
+    while (a.find()) if (!known.contains(a.group())) return false;
+    return true;
   }
 
-  private String top(List<Ball> balls, Predicate<Ball> filter, Function<Ball, String> name,
-                     ToIntFunction<Ball> value, String unit) {
-    Map<String, Integer> totals = balls.stream().filter(filter)
-        .collect(Collectors.groupingBy(name, Collectors.summingInt(value)));
-    if (totals.isEmpty()) return "No " + unit + " yet this innings.";
-    int max = Collections.max(totals.values());
-    String names = totals.entrySet().stream().filter(e -> e.getValue() == max)
-        .map(Map.Entry::getKey).sorted().collect(Collectors.joining(", "));
-    return names + " with " + max + " " + unit + " this innings.";
+  private String facts(String id, int innings) {
+    var balls = repo.findByMatchIdAndInningsOrderBySeqAsc(id, innings);
+    var s = score.score(id);
+    Map<String, int[]> bat = new LinkedHashMap<>();   // runs, balls, fours, sixes
+    Map<String, int[]> bowl = new LinkedHashMap<>();  // balls, runs, wickets
+    Map<String, String> out = new HashMap<>();
+    int extras = 0, fours = 0, sixes = 0;
+    for (Ball b : balls) {
+      int[] x = bat.computeIfAbsent(b.batter, k -> new int[4]);
+      int[] y = bowl.computeIfAbsent(b.bowler, k -> new int[3]);
+      x[0] += b.runs;
+      if (b.legal) { x[1]++; y[0]++; }
+      if (b.runs == 4) { x[2]++; fours++; }
+      if (b.runs == 6) { x[3]++; sixes++; }
+      y[1] += b.runs + b.extras;
+      extras += b.extras;
+      if (b.wicket) { y[2]++; out.put(b.batter, b.dismissal == null ? "out" : b.dismissal); }
+    }
+    StringBuilder t = new StringBuilder("Current innings score " + s.get("runs") + "/" + s.get("wickets")
+        + " after " + s.get("overs") + " overs, run rate " + s.get("runRate") + ".\n");
+    t.append("Extras " + extras + ", fours " + fours + ", sixes " + sixes + ".\n");
+    bat.forEach((n, x) -> t.append("Batter " + n + ": " + x[0] + " runs, " + x[1] + " balls, "
+        + x[2] + " fours, " + x[3] + " sixes, " + out.getOrDefault(n, "not out") + ".\n"));
+    bowl.forEach((n, y) -> t.append("Bowler " + n + ": " + y[0] / 6 + "." + y[0] % 6 + " overs, "
+        + y[1] + " runs conceded, " + y[2] + " wickets.\n"));
+    if (innings % 2 == 0) {
+      int first = repo.findByMatchIdAndInningsOrderBySeqAsc(id, innings - 1)
+          .stream().mapToInt(b -> b.runs + b.extras).sum();
+      int runs = (int) s.get("runs");
+      t.append("First innings total " + first + ", target " + (first + 1)
+          + ", runs still needed " + Math.max(0, first + 1 - runs) + ".\n");
+    }
+    return t.toString();
   }
 }
