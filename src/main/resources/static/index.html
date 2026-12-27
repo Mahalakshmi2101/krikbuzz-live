@@ -257,6 +257,20 @@ function frame(){
   }
   requestAnimationFrame(frame);
 }
+let seenOver, readyAt=Date.now()+8000;
+const liveDraw=draw;
+draw=function(){
+  liveDraw();
+  const b=balls[balls.length-1]; if(!b)return;
+  const key=b.innings+'-'+b.over, changed=seenOver&&key!==seenOver;
+  seenOver=key;
+  if(!changed||Date.now()<readyAt)return;
+  const ad=el('div','Strategic break: grab your snacks! The match is still live.');
+  ad.setAttribute('role','status');
+  ad.style.cssText='position:fixed;left:12px;right:12px;bottom:80px;padding:18px;text-align:center;border-radius:12px;background:#ffc83d;color:#06143a;font-weight:600';
+  document.body.append(ad);
+  setTimeout(()=>ad.remove(),8000);
+};
 frame();
 if(location.protocol==='file:')$('net').textContent='Open this through localhost:8080, not as a file.';
 else start();
