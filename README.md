@@ -39,6 +39,6 @@ Load test with 50 clients on the live link: 0 errors in three runs. Worst delive
 - Match outcomes and dismissals are randomly simulated.
 - Unit tests cover health, prediction scoring, the wide-ball rule and JWT; no contract tests.
 - The deployed app runs one instance. The `redis-scaling` branch relays balls between two instances with Redis pub/sub (tested locally; chat and commentary updates are not relayed).
-
+- Groq's free tier limits requests; when the limit is reached, AI features use fallbacks.
 ## AI use
 AI wrote most of the code. I set it up, ran it, deployed it and debugged it.
