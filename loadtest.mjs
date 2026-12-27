@@ -23,5 +23,6 @@ setTimeout(() => {
   const spreads = [...times.values()].filter(t => t.length === 50)
     .map(t => Math.max(...t) - Math.min(...t));
   console.log({ errors, ballsMeasured: spreads.length, worstSpreadMs: Math.max(...spreads) });
+    console.log('each ball:', spreads.join(', '));
   process.exit(0);
 }, 20000);
