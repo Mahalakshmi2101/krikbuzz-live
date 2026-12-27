@@ -1,5 +1,7 @@
 package com.maha.krikbuzz;
 
+import org.springframework.beans.factory.annotation.Value;
+
 import java.util.List;
 import java.util.Random;
 import java.util.function.Supplier;
@@ -33,8 +35,10 @@ public class SimulatorService {
     this.repo = repo; this.events = events;
   }
 
+   @Value("${simulator.enabled:true}") private boolean enabled;
+
   @Scheduled(fixedRate = 2500)
-  public void tickDemo() { nextBall("demo"); }
+  public void tickDemo() { if (enabled) nextBall("demo"); }
 
   public synchronized Ball nextBall(String matchId) {
     var last = repo.findTopByMatchIdOrderBySeqDesc(matchId);
