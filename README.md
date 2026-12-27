@@ -37,7 +37,7 @@ Load test with 50 clients on the live link: 0 errors in three runs. Worst delive
 - "Ask the match" uses current-innings data only and refuses predictions. Numbers not found in that data are rejected, but the model could still attach a correct number to the wrong player.
 - If the model is unavailable, "Ask the match" replies with the score only.
 - Match outcomes and dismissals are randomly simulated.
-- Unit tests cover health, prediction scoring, the wide-ball rule and JWT; no contract tests.
+- Unit tests cover health, prediction scoring, the wide-ball rule and JWT; API contract tests: node --test contract.mjs.
 - The deployed app runs one instance. The `redis-scaling` branch relays balls between two instances with Redis pub/sub (tested locally; chat and commentary updates are not relayed).
 - Groq's free tier limits requests; when the limit is reached, AI features use fallbacks.
 ## AI use
