@@ -260,6 +260,19 @@ function frame(){
   }
   requestAnimationFrame(frame);
 }
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+  const mic=el('button','Speak','alt');
+  mic.setAttribute('aria-label','Ask by voice');
+  $('ask').after(mic);
+  mic.onclick=()=>{
+    const r=new SR(); r.lang='en-IN';
+    $('ans').textContent='Listening…';
+    r.onresult=e=>{$('q').value=e.results[0][0].transcript;ask()};
+    r.onerror=()=>$('ans').textContent='Could not hear you. Type your question instead.';
+    r.start();
+  };
+}
 frame();
 if(location.protocol==='file:')$('net').textContent='Open this through localhost:8080, not as a file.';
 else start();
