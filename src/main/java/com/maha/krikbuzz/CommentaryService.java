@@ -28,7 +28,7 @@ public class CommentaryService {
     return b.bowler + " to " + b.batter + ": " + outcome(b);
   }
 
-  @Scheduled(fixedDelay = 30000)
+  @Scheduled(fixedDelay = 300000)
   public void schedule() {   // returns at once, so the simulator never waits
     if (socket.hasFans("demo") && (running == null || running.isDone()))
       running = worker.submit(this::rewrite);
