@@ -1,10 +1,12 @@
-# Krikbuzz Live
+﻿# Krikbuzz Live
 
 Real-time cricket match centre built with Spring Boot.
 
 Live: https://krikbuzz-live-lg7s.onrender.com
 
 ## Features
+- AI innings summary for the last completed innings
+- Offline support: previously loaded pages open without a connection
 - Sign up and log in with JWT; fan and admin roles
 - Simulated demo match, one ball every 2.5 seconds
 - WebSocket live feed with replay after reconnect

@@ -334,5 +334,18 @@ frame();
 if(location.protocol==='file:')$('net').textContent='Open this through localhost:8080, not as a file.';
 else start();
 </script>
-</body>
+<link rel="manifest" href="/manifest.webmanifest">
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+(()=>{
+  const btn=document.createElement('button'), out=document.createElement('p');
+  btn.textContent='Innings summary'; btn.className='alt';
+  btn.onclick=async()=>{
+    out.textContent='Loading...';
+    try{out.textContent=(await (await fetch('/api/matches/demo/summary')).json()).summary}
+    catch(e){out.textContent='Summary unavailable.'}
+  };
+  document.getElementById('squad').after(btn,out);
+})();
+</script></body>
 </html>
