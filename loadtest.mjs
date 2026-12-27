@@ -11,7 +11,8 @@ for (let i = 0; i < 50; i++) {
   const ws = new WebSocket(`ws${s}://${host}/ws?matchId=demo&since=${since}`);
   ws.onerror = () => errors++;
   ws.onmessage = (e) => {
-    const { seq } = JSON.parse(e.data);
+       const { seq, type } = JSON.parse(e.data);
+    if (type !== 'ball') return;
     if (seq !== last[i] + 1) errors++;
     last[i] = seq;
     if (seq > latest + 1) times.set(seq, [...(times.get(seq) ?? []), Date.now()]);
