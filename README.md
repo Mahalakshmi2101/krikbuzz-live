@@ -6,7 +6,6 @@ Live: https://krikbuzz-live-lg7s.onrender.com
 
 ## Features
 - AI innings summary for the last completed innings
-- Offline support: previously loaded pages open without a connection
 - Sign up and log in with JWT; fan and admin roles
 - Simulated demo match, one ball every 2.5 seconds
 - WebSocket live feed with replay after reconnect
@@ -16,7 +15,6 @@ Live: https://krikbuzz-live-lg7s.onrender.com
 - "Ask the match": questions about the current innings (score, batters, bowlers, dismissals, extras, target), with voice input in supported browsers
 - Rotating team pairs and a result scorecard
 - Mobile web page with a small batting and bowling game
-- Offline support: previously loaded pages open without a connection
 
 ## Run locally
 Needs Java 17. In PowerShell:
@@ -45,3 +43,20 @@ Load test with 50 clients on the live link: the latest run had 0 errors. Three r
 - Groq's free tier limits requests; when the limit is reached, AI features use fallbacks.
 ## AI use
 AI wrote most of the code. I set it up, ran it, deployed it and debugged it.
+
+## Test login
+Fan: demo.fan@krikbuzz.com / DemoFan@2026
+
+## Feature status
+- Working: auth and roles, live score and replay, predictions, chat, Ask, innings summary with 3 highlights, voice input
+- Partial: AI commentary (not on every ball)
+- Not done: push notifications, verified offline support
+- Redis: redis-scaling branch only, not deployed
+
+## AI usage log
+- AI assistant: wrote most of the code, tests and docs, and helped debug
+- Me: set up, ran, tested and deployed the app
+- In the app: Groq model for Ask, commentary, moderation and summaries
+
+## Latest load test
+50 clients, 0 errors. 8 of 9 balls arrived within 857 ms; one took 4210 ms, so the 1 second target was not met for every ball.
