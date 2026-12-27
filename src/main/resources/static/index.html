@@ -338,7 +338,7 @@ else start();
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 (()=>{
-  const btn=document.createElement('button'), out=document.createElement('p');
+  const btn=document.createElement('button'), out=document.createElement('p'); out.style.whiteSpace='pre-line';
   btn.textContent='Innings summary'; btn.className='alt';
   btn.onclick=async()=>{
     out.textContent='Loading...';

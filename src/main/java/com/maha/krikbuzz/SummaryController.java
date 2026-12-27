@@ -23,28 +23,35 @@ public class SummaryController {
     String key = id + ":" + done;
     if (cache.containsKey(key)) return Map.of("summary", cache.get(key));
 
-    int runs = 0, wickets = 0, legal = 0;
+    int runs = 0, wickets = 0, legal = 0, fours = 0, sixes = 0;
     Map<String, Integer> bat = new HashMap<>(), bowl = new HashMap<>();
     for (Ball b : repo.findByMatchIdAndInningsOrderBySeqAsc(id, done)) {
       runs += b.runs + b.extras;
       if (b.legal) legal++;
+      if (b.runs == 4) fours++;
+      if (b.runs == 6) sixes++;
       bat.merge(b.batter, b.runs, Integer::sum);
       if (b.wicket) { wickets++; bowl.merge(b.bowler, 1, Integer::sum); }
     }
-    String facts = "Score " + runs + "/" + wickets + " in " + legal / 6 + "." + legal % 6
-        + " overs. Top batter: " + top(bat, " runs") + ". Top bowler: " + top(bowl, " wickets") + ".";
+    String score = "Score " + runs + "/" + wickets + " in " + legal / 6 + "." + legal % 6 + " overs.";
+    String highlights = "1. Top batter: " + top(bat, " runs")
+        + "\n2. Top bowler: " + top(bowl, " wickets")
+        + "\n3. Boundaries: fours " + fours + ", sixes " + sixes;
+    String facts = score + "\n" + highlights;
     try {
-      String a = llm.ask("Summarise this cricket innings in two sentences using ONLY the FACTS. "
+      String a = llm.ask("Summarise this cricket innings in one sentence using ONLY the FACTS. "
           + "Write numbers as digits, copied exactly. Do no arithmetic.", facts).trim();
-      Set<String> known = NUMBER.matcher(facts).results().map(m -> m.group()).collect(java.util.stream.Collectors.toSet());
+      Set<String> known = new HashSet<>();
+      NUMBER.matcher(facts).results().forEach(m -> known.add(m.group()));
       if (!a.isEmpty() && NUMBER.matcher(a).results().allMatch(m -> known.contains(m.group()))) {
-        cache.put(key, a);
-        return Map.of("summary", a);
+        String full = a + "\n\nHighlights\n" + highlights;
+        cache.put(key, full);
+        return Map.of("summary", full);
       }
     } catch (Exception e) {
-      // fall through to the plain facts
+      // AI unavailable: show the facts
     }
-    return Map.of("summary", facts);
+    return Map.of("summary", score + "\n\nHighlights\n" + highlights);
   }
 
   private String top(Map<String, Integer> m, String unit) {
