@@ -277,15 +277,16 @@ const beforeCrease=draw;
 draw=function(){
   beforeCrease();
   const b=balls[balls.length-1]; if(!b)return;
-  const out=new Set(), pair=[];
-  for(let i=balls.length-1;i>=0&&pair.length<2;i--){
-    const x=balls[i]; if(x.innings!==b.innings)break;
-    if(x.wicket)out.add(x.batter);
-    else if(!out.has(x.batter)&&!pair.includes(x.batter))pair.push(x.batter);
+  const order=['Rohit','Gill','Kohli','Iyer','Pant','Hardik','Dhoni','Jadeja','Axar','Kuldeep','Bumrah'];
+  const inns=balls.filter(x=>x.innings===b.innings);
+  const slots=[order[0],order[1]]; let next=2;
+  for(const x of inns){
+    const i=slots.indexOf(x.batter);
+    if(x.wicket&&i>=0)slots[i]=order[next++];
   }
   const nums={...Object.fromEntries(squad),Jadeja:8,Axar:20,Kuldeep:23,Bumrah:93};
-  $('squad').replaceChildren(...pair.map(n=>card(n,nums[n],
-    balls.filter(x=>x.innings===b.innings&&x.batter===n).reduce((t,x)=>t+x.runs,0)+' runs')));
+  $('squad').replaceChildren(...slots.filter(Boolean).map(n=>card(n,nums[n],
+    inns.filter(x=>x.batter===n).reduce((t,x)=>t+x.runs,0)+' runs')));
 };
 frame();
 if(location.protocol==='file:')$('net').textContent='Open this through localhost:8080, not as a file.';
