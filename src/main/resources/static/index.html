@@ -63,7 +63,7 @@ nav button{flex:1;max-width:120px;background:none;color:var(--mute);padding:10px
   <div class="msg" id="net" role="status">Loading match…</div>
 </div></header>
 <main>
-  <section data-t="Live" class="on"><h2>Batting stars</h2><div id="squad"></div></section>
+  <section data-t="Live" class="on"><h2>At the crease</h2><div id="squad"></div></section>
   <section data-t="Live" class="on"><h2>Ball by ball</h2><ol id="feed"><li>Waiting for the first ball.</li></ol></section>
   <section data-t="Predict">
     <h2>Predict the next over</h2>
@@ -273,6 +273,20 @@ if(SR){
     r.start();
   };
 }
+const beforeCrease=draw;
+draw=function(){
+  beforeCrease();
+  const b=balls[balls.length-1]; if(!b)return;
+  const out=new Set(), pair=[];
+  for(let i=balls.length-1;i>=0&&pair.length<2;i--){
+    const x=balls[i]; if(x.innings!==b.innings)break;
+    if(x.wicket)out.add(x.batter);
+    else if(!out.has(x.batter)&&!pair.includes(x.batter))pair.push(x.batter);
+  }
+  const nums={...Object.fromEntries(squad),Jadeja:8,Axar:20,Kuldeep:23,Bumrah:93};
+  $('squad').replaceChildren(...pair.map(n=>card(n,nums[n],
+    balls.filter(x=>x.innings===b.innings&&x.batter===n).reduce((t,x)=>t+x.runs,0)+' runs')));
+};
 frame();
 if(location.protocol==='file:')$('net').textContent='Open this through localhost:8080, not as a file.';
 else start();
