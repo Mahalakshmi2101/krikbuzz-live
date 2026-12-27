@@ -274,20 +274,62 @@ if(SR){
   };
 }
 const beforeCrease=draw;
+const TEAMS=['India','Pakistan','Australia','England'];
+const ORDER=[['Rohit','Gill','Kohli','Iyer','Pant','Hardik','Dhoni','Jadeja','Axar','Kuldeep','Bumrah'],
+  ['Fakhar','Saim','Babar','Rizwan','Salman','Shadab','Nawaz','Shaheen','Naseem','Haris','Abrar'],
+  ['Head','Marsh','Smith','Labuschagne','Maxwell','Stoinis','Carey','Cummins','Starc','Zampa','Hazlewood'],
+  ['Salt','Buttler','Duckett','Root','Brook','Bethell','Curran','Jacks','Archer','Rashid','Wood']];
+const PAIRS=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
+const teamAt=n=>PAIRS[Math.floor((n-1)/2)%6][(n-1)%2];
+let lastInn;
 draw=function(){
   beforeCrease();
   const b=balls[balls.length-1]; if(!b)return;
-  const order=['Rohit','Gill','Kohli','Iyer','Pant','Hardik','Dhoni','Jadeja','Axar','Kuldeep','Bumrah'];
-  const inns=balls.filter(x=>x.innings===b.innings);
-  const slots=[order[0],order[1]]; let next=2;
-  for(const x of inns){
-    const i=slots.indexOf(x.batter);
-    if(x.wicket&&i>=0)slots[i]=order[next++];
-  }
+  const team=teamAt(b.innings), inns=balls.filter(x=>x.innings===b.innings);
+  const slots=[ORDER[team][0],ORDER[team][1]]; let next=2;
+  for(const x of inns){const i=slots.indexOf(x.batter); if(x.wicket&&i>=0)slots[i]=ORDER[team][next++];}
   const nums={...Object.fromEntries(squad),Jadeja:8,Axar:20,Kuldeep:23,Bumrah:93};
-  $('squad').replaceChildren(...slots.filter(Boolean).map(n=>card(n,nums[n],
+  $('squad').previousElementSibling.textContent=TEAMS[team]+' at the crease';
+  $('squad').replaceChildren(...slots.filter(Boolean).map(n=>card(n,nums[n]??'\u2605',
     inns.filter(x=>x.batter===n).reduce((t,x)=>t+x.runs,0)+' runs')));
+  if(lastInn&&b.innings>lastInn&&b.innings%2===1)showResult(b.innings-2);
+  lastInn=b.innings;
 };
+async function showResult(first){
+  if($('result')||first<1)return;
+  const last=balls[balls.length-1];
+  const data=await (await fetch('/api/matches/demo/balls?since='+Math.max(0,last.seq-600))).json();
+  const node=(tag,text)=>{const e=document.createElement(tag); if(text!==undefined)e.textContent=text; return e};
+  const table=(head,rows)=>{const t=node('table'); t.style.cssText='flex:1;min-width:220px;text-align:left';
+    [head,...rows].forEach(r=>{const tr=node('tr'); r.forEach(c=>tr.append(node('td',c))); t.append(tr)}); return t};
+  const sides=[first,first+1].map(n=>{
+    const list=data.balls.filter(x=>x.innings===n), bat={}, bowl={};
+    for(const x of list){
+      bat[x.batter]??={r:0,out:'not out'}; bat[x.batter].r+=x.runs;
+      bowl[x.bowler]??=0;
+      if(x.wicket){bat[x.batter].out=x.dismissal||'out'; bowl[x.bowler]++}
+    }
+    return {team:TEAMS[teamAt(n)],bat,bowl,runs:list.reduce((t,x)=>t+x.runs+x.extras,0),
+      wk:list.filter(x=>x.wicket).length,balls:list.filter(x=>x.legal).length};
+  });
+  const [a,c]=sides; if(!a.balls||!c.balls)return;
+  const d=node('dialog'); d.id='result';
+  d.style.cssText='width:min(92vw,640px);max-height:85vh;overflow:auto;border:3px solid #ffc83d;border-radius:14px;background:#06143a;color:#fff';
+  d.append(node('h2',a.runs===c.runs?'Match tied!':'\uD83C\uDF89 '+(a.runs>c.runs?a:c).team+' won! \uD83C\uDFC6'));
+  for(const s of sides){
+    d.append(node('h3',`${s.team} ${s.runs}/${s.wk} (${Math.floor(s.balls/6)}.${s.balls%6} overs)`));
+    const row=node('div'); row.style.cssText='display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start';
+    row.append(table(['Batter','Runs','How out'],Object.entries(s.bat).map(([n,v])=>[n,v.r,v.out])),
+      table(['Bowler','Wickets'],Object.entries(s.bowl)));
+    d.append(row);
+  }
+  const close=node('button','Close'); close.onclick=()=>{d.close();d.remove()};
+  d.addEventListener('cancel',()=>d.remove());
+  d.append(close); document.body.append(d); d.showModal();
+}
+const rb=el('button','Last result','alt');
+rb.onclick=()=>{const b=balls[balls.length-1]; if(b)showResult(b.innings-(b.innings%2?2:3))};
+$('squad').after(rb);
 frame();
 if(location.protocol==='file:')$('net').textContent='Open this through localhost:8080, not as a file.';
 else start();

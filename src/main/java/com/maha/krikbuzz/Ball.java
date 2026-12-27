@@ -11,4 +11,5 @@ public class Ball {
   public String extraType;
   public boolean wicket, legal;
   public String batter, bowler, commentary;
+  public String dismissal;
 }
